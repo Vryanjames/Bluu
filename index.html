@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtual Gift</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Courier New', Courier, monospace;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .game-container {
+    width: 100%;
+    max-width: 720px;
+    height: 520px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0d8bf2 0%, #29b6f6 35%, #4fc3f7 60%, #66bb6a 60%, #43a047 64%, #795548 64%, #5d4037 100%);
+    image-rendering: pixelated;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  /* Pixel Clouds */
+  .cloud {
+    position: absolute;
+    background: #fff;
+    image-rendering: pixelated;
+    box-shadow:
+      8px 0 0 #fff, 16px 0 0 #fff, 24px 0 0 #fff,
+      -8px 4px 0 #fff, 0 4px 0 #fff, 8px 4px 0 #fff, 16px 4px 0 #fff, 24px 4px 0 #fff, 32px 4px 0 #fff,
+      -4px 8px 0 #fff, 4px 8px 0 #fff, 12px 8px 0 #fff, 20px 8px 0 #fff, 28px 8px 0 #fff;
+    opacity: 0.95;
+    animation: floatCloud linear infinite;
+  }
+  .cloud1 { width: 32px; height: 12px; top: 6%; left: -60px; animation-duration: 28s; }
+  .cloud2 { width: 32px; height: 12px; top: 14%; left: -80px; animation-duration: 35s; animation-delay: 5s; transform: scale(0.7); }
+  .cloud3 { width: 32px; height: 12px; top: 4%; left: -100px; animation-duration: 40s; animation-delay: 12s; transform: scale(1.2); }
+  .cloud4 { width: 32px; height: 12px; top: 20%; left: -50px; animation-duration: 32s; animation-delay: 18s; transform: scale(0.85); }
+  .cloud5 { width: 32px; height: 12px; top: 10%; left: -120px; animation-duration: 45s; animation-delay: 25s; transform: scale(0.6); }
+  @keyframes floatCloud {
+    0% { left: -120px; }
+    100% { left: calc(100% + 60px); }
+  }
+
+  .ground-texture {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 36%;
+    background:
+      repeating-linear-gradient(90deg, transparent, transparent 14px, rgba(0,0,0,0.08) 14px, rgba(0,0,0,0.08) 16px),
+      repeating-linear-gradient(0deg, transparent, transparent 14px, rgba(0,0,0,0.06) 14px, rgba(0,0,0,0.06) 16px);
+    pointer-events: none;
+  }
+
+  /* Screens */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .screen.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.95);
+  }
+
+  /* Landing */
+  .landing-hearts {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    animation: heartBounce 1.2s ease-in-out infinite;
+  }
+  .landing-hearts .heart {
+    font-size: 28px;
+    color: #e53935;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+    animation: heartPulse 1.2s ease-in-out infinite;
+  }
+  .landing-hearts .heart:nth-child(2) { animation-delay: 0.15s; }
+  .landing-hearts .heart:nth-child(3) { animation-delay: 0.3s; }
+  .landing-hearts .heart:nth-child(4) { animation-delay: 0.45s; }
+  @keyframes heartBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes heartPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.25); }
+  }
+
+  .landing-title {
+    color: #ffeb3b;
+    font-size: 22px;
+    font-weight: 900;
+    text-shadow: 3px 3px 0 #d32f2f, -1px -1px 0 rgba(255,255,255,0.3);
+    text-align: center;
+    line-height: 1.4;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    animation: titleAppear 0.8s ease-out;
+  }
+  .landing-subtitle {
+    color: #ffeb3b;
+    font-size: 18px;
+    font-weight: 900;
+    text-shadow: 3px 3px 0 #d32f2f;
+    text-align: center;
+    margin-bottom: 28px;
+    animation: titleAppear 0.8s ease-out 0.15s both;
+  }
+  @keyframes titleAppear {
+    0% { opacity: 0; transform: translateY(-20px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+
+  .start-btn {
+    background: linear-gradient(180deg, #ef5350, #c62828);
+    border: 3px solid #8b0000;
+    border-radius: 8px;
+    padding: 12px 48px;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+    cursor: pointer;
+    box-shadow: 0 6px 0 #8b0000, 0 8px 16px rgba(0,0,0,0.3);
+    transition: all 0.1s ease;
+    animation: btnAppear 0.8s ease-out 0.3s both;
+    letter-spacing: 2px;
+  }
+  .start-btn:hover {
+    background: linear-gradient(180deg, #f44336, #d32f2f);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 0 #8b0000, 0 10px 20px rgba(0,0,0,0.35);
+  }
+  .start-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 #8b0000, 0 4px 8px rgba(0,0,0,0.3);
+  }
+  @keyframes btnAppear {
+    0% { opacity: 0; transform: scale(0.8); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* Icon Menu */
+  .icon-menu {
+    display: flex;
+    gap: 60px;
+    align-items: center;
+    justify-content: center;
+    animation: menuAppear 0.6s ease-out;
+  }
+  @keyframes menuAppear {
+    0% { opacity: 0; transform: scale(0.8) translateY(20px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .menu-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+    animation: itemFloat 3s ease-in-out infinite;
+  }
+  .menu-item:nth-child(2) { animation-delay: 0.5s; }
+  .menu-item:hover { transform: scale(1.15) translateY(-8px); }
+  .menu-item:active { transform: scale(0.95); }
+  @keyframes itemFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .menu-icon-wrap {
+    width: 80px;
+    height: 80px;
+    background: rgba(255,255,255,0.95);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 0 rgba(0,0,0,0.2), 0 12px 24px rgba(0,0,0,0.25);
+    position: relative;
+    border: 3px solid rgba(0,0,0,0.1);
+  }
+  .menu-icon-wrap svg { width: 44px; height: 44px; }
+  .menu-label {
+    color: #fff;
+    font-size: 16px;
+    font-weight: 900;
+    text-shadow: 2px 2px 0 rgba(0,0,0,0.4);
+    letter-spacing: 1px;
+  }
+
+  /* Modals */
+  .modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    padding: 20px;
+  }
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal-card {
+    background: #fff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 420px;
+    max-height: 90%;
+    overflow-y: auto;
+    padding: 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    transform: scale(0.9) translateY(20px);
+    transition: transform 0.3s ease;
+    position: relative;
+  }
+  .modal-overlay.active .modal-card {
+    transform: scale(1) translateY(0);
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #888;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { background: #f5f5f5; color: #333; }
+
+  /* Message */
+  .msg-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px dashed #e0e0e0;
+  }
+  .msg-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, #ef5350, #c62828);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .msg-icon svg { width: 26px; height: 26px; color: #fff; }
+  .msg-title { font-size: 18px; font-weight: 900; color: #333; }
+  .msg-title span { display: block; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+  .msg-body {
+    font-size: 15px;
+    line-height: 1.7;
+    color: #444;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+  .msg-body .heart { color: #e53935; font-size: 18px; display: inline-block; animation: heartbeat 1.5s ease-in-out infinite; }
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.3); }
+    30% { transform: scale(1); }
+    45% { transform: scale(1.15); }
+  }
+  .msg-sig {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #eee;
+    font-size: 13px;
+    color: #888;
+    text-align: right;
+    font-style: italic;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+  }
+
+  /* Music */
+  .music-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px dashed #e0e0e0;
+  }
+  .music-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, #9c27b0, #7b1fa2);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .music-icon svg { width: 26px; height: 26px; color: #fff; }
+  .music-title { font-size: 18px; font-weight: 900; color: #333; }
+  .music-title span { display: block; font-size: 11px; color: #888; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+  .album-art {
+    width: 100%;
+    height: 180px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .album-art::before {
+    content: '';
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 20% 80%, rgba(255,255,255,0.15) 0%, transparent 50%),
+      radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 40%);
+  }
+  .album-art .note {
+    position: absolute;
+    font-size: 28px;
+    opacity: 0.5;
+    animation: noteFloat 3s ease-in-out infinite;
+    color: #fff;
+  }
+  .album-art .note:nth-child(1) { left: 15%; top: 20%; animation-delay: 0s; }
+  .album-art .note:nth-child(2) { right: 20%; top: 30%; animation-delay: 0.8s; }
+  .album-art .note:nth-child(3) { left: 30%; bottom: 20%; animation-delay: 1.6s; }
+  @keyframes noteFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.3; }
+    50% { transform: translateY(-15px) rotate(10deg); opacity: 0.7; }
+  }
+  .album-info {
+    position: relative; z-index: 2; text-align: center; color: #fff;
+  }
+  .album-info .song { font-size: 22px; font-weight: 900; text-shadow: 0 2px 8px rgba(0,0,0,0.3); letter-spacing: 1px; }
+  .album-info .artist { font-size: 13px; opacity: 0.85; margin-top: 4px; font-weight: 600; }
+
+  .visualizer {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 3px; height: 32px; margin-bottom: 14px;
+  }
+  .bar {
+    width: 5px;
+    background: linear-gradient(to top, #9c27b0, #e040fb);
+    border-radius: 3px;
+    transition: height 0.15s ease;
+    height: 6px;
+  }
+  .playing .bar { animation: barBounce 0.5s ease-in-out infinite alternate; }
+  .playing .bar:nth-child(1) { animation-duration: 0.4s; animation-delay: 0s; }
+  .playing .bar:nth-child(2) { animation-duration: 0.6s; animation-delay: 0.1s; }
+  .playing .bar:nth-child(3) { animation-duration: 0.5s; animation-delay: 0.2s; }
+  .playing .bar:nth-child(4) { animation-duration: 0.7s; animation-delay: 0.05s; }
+  .playing .bar:nth-child(5) { animation-duration: 0.45s; animation-delay: 0.15s; }
+  .playing .bar:nth-child(6) { animation-duration: 0.55s; animation-delay: 0.25s; }
+  .playing .bar:nth-child(7) { animation-duration: 0.65s; animation-delay: 0.1s; }
+  .playing .bar:nth-child(8) { animation-duration: 0.5s; animation-delay: 0.3s; }
+  .playing .bar:nth-child(9) { animation-duration: 0.4s; animation-delay: 0.2s; }
+  .playing .bar:nth-child(10) { animation-duration: 0.6s; animation-delay: 0.15s; }
+  .playing .bar:nth-child(11) { animation-duration: 0.55s; animation-delay: 0.05s; }
+  .playing .bar:nth-child(12) { animation-duration: 0.45s; animation-delay: 0.25s; }
+  @keyframes barBounce {
+    0% { height: 6px; }
+    100% { height: 28px; }
+  }
+
+  .progress-area { margin-bottom: 12px; }
+  .progress-wrap {
+    width: 100%; height: 6px;
+    background: #e8e8e8;
+    border-radius: 3px;
+    overflow: hidden;
+    cursor: pointer;
+    position: relative;
+  }
+  .progress-fill {
+    position: absolute; top: 0; left: 0; height: 100%;
+    width: var(--progress, 0%);
+    background: linear-gradient(90deg, #9c27b0, #e040fb);
+    border-radius: 3px;
+    transition: width 0.1s linear;
+  }
+  .time-display {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: #999; margin-top: 6px;
+    font-variant-numeric: tabular-nums;
+    font-family: 'Courier New', monospace;
+  }
+
+  .controls {
+    display: flex; align-items: center; justify-content: center;
+    gap: 20px;
+  }
+  .ctrl-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%; border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+    background: #f5f5f5; color: #555;
+  }
+  .ctrl-btn:hover { background: #e0e0e0; transform: scale(1.1); }
+  .ctrl-btn:active { transform: scale(0.95); }
+  .ctrl-btn.play-btn {
+    width: 56px; height: 56px;
+    background: linear-gradient(135deg, #9c27b0, #7b1fa2);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(156,39,176,0.35);
+  }
+  .ctrl-btn.play-btn:hover {
+    background: linear-gradient(135deg, #ab47bc, #8e24aa);
+    box-shadow: 0 6px 20px rgba(156,39,176,0.45);
+    transform: scale(1.08);
+  }
+  .ctrl-btn svg { width: 22px; height: 22px; }
+  .ctrl-btn.play-btn svg { width: 26px; height: 26px; }
+
+  .error-msg {
+    background: #ffebee;
+    color: #c62828;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12px;
+    text-align: center;
+    margin-bottom: 12px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  .floating-heart {
+    position: absolute;
+    color: rgba(255,255,255,0.5);
+    font-size: 16px;
+    animation: floatUp 6s ease-in infinite;
+    pointer-events: none;
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(1); opacity: 0; }
+    10% { opacity: 0.7; }
+    90% { opacity: 0.4; }
+    100% { transform: translateY(-400px) scale(0.5); opacity: 0; }
+  }
+
+  @media (max-width: 500px) {
+    .game-container { height: 480px; }
+    .icon-menu { gap: 40px; }
+    .menu-icon-wrap { width: 68px; height: 68px; }
+    .menu-icon-wrap svg { width: 36px; height: 36px; }
+    .landing-title { font-size: 18px; }
+    .landing-subtitle { font-size: 15px; }
+  }
+</style>
+<base target="_blank">
+</head>
+<body>
+
+<div class="game-container" id="gameContainer">
+  <div class="cloud cloud1"></div>
+  <div class="cloud cloud2"></div>
+  <div class="cloud cloud3"></div>
+  <div class="cloud cloud4"></div>
+  <div class="cloud cloud5"></div>
+  <div class="ground-texture"></div>
+
+  <!-- Audio element - auto loads unethical.mp4 from same folder -->
+  <audio id="audioPlayer" src="unethical.mp4" preload="metadata"></audio>
+
+  <!-- SCREEN 1: LANDING -->
+  <div class="screen" id="screenLanding">
+    <div class="landing-hearts">
+      <span class="heart">&#10084;</span>
+      <span class="heart">&#10084;</span>
+      <span class="heart">&#10084;</span>
+      <span class="heart">&#10084;</span>
+    </div>
+    <div class="landing-title">A VIRTUAL GIFT<br>FOR YOU!</div>
+    <div class="landing-subtitle">LET'S OPEN IT TOGETHER</div>
+    <button class="start-btn" id="startBtn">START</button>
+  </div>
+
+  <!-- SCREEN 2: ICON MENU -->
+  <div class="screen hidden" id="screenMenu">
+    <div class="icon-menu">
+      <div class="menu-item" id="btnMessage">
+        <div class="menu-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="5" width="20" height="14" rx="2" fill="#fff" stroke="#333" stroke-width="1.5"/>
+            <polyline points="2,7 12,13 22,7" fill="none" stroke="#333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12 9.5 C12 9.5, 10 7.5, 10 9.5 C10 10.5, 12 12.5, 12 12.5 C12 12.5, 14 10.5, 14 9.5 C14 7.5, 12 9.5, 12 9.5Z" fill="#e53935" stroke="#e53935" stroke-width="1"/>
+          </svg>
+        </div>
+        <div class="menu-label">Message</div>
+      </div>
+      <div class="menu-item" id="btnPlaylist">
+        <div class="menu-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M8 12.0993C8.49691 12.0993 8.90016 12.5028 8.90039 12.9997V17.9997C8.90039 19.6013 7.60163 20.9001 6 20.9001C4.39837 20.9001 3.09961 19.6013 3.09961 17.9997C3.09984 16.3982 4.39852 15.0993 6 15.0993C6.38939 15.0993 6.76033 15.1778 7.09961 15.317V12.9997C7.09984 12.5028 7.50309 12.0993 8 12.0993ZM6 16.9001C5.39263 16.9001 4.90062 17.3923 4.90039 17.9997C4.90039 18.6072 5.39249 19.0993 6 19.0993C6.60751 19.0993 7.09961 18.6072 7.09961 17.9997C7.09938 17.3923 6.60737 16.9001 6 16.9001Z" fill="#9c27b0"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M18.627 3.35611C19.8025 3.12106 20.9001 4.02068 20.9004 5.21939V15.9997C20.9004 17.6013 19.6016 18.9001 18 18.9001C16.3984 18.9001 15.0996 17.6013 15.0996 15.9997C15.0998 14.3982 16.3985 13.0993 18 13.0993C18.3894 13.0993 18.7603 13.1778 19.0996 13.317V9.21939C19.0993 9.15657 19.0421 9.10946 18.9805 9.12173L12.6768 10.3825C12.1894 10.4799 11.7148 10.1637 11.6172 9.67642C11.52 9.18922 11.8361 8.71439 12.3232 8.61685L18.627 7.35611C18.7868 7.32415 18.9452 7.31502 19.0996 7.32291V5.21939C19.0993 5.15657 19.0421 5.10946 18.9805 5.12173L12.6768 6.38248C12.1894 6.47994 11.7148 6.16372 11.6172 5.67642C11.52 5.18922 11.8361 4.71439 12.3232 4.61685L18.627 3.35611ZM18 14.9001C17.3926 14.9001 16.9006 15.3923 16.9004 15.9997C16.9004 16.6072 17.3925 17.0993 18 17.0993C18.6075 17.0993 19.0996 16.6072 19.0996 15.9997C19.0994 15.3923 18.6074 14.9001 18 14.9001Z" fill="#9c27b0"/>
+            <path d="M7.32422 5.38931C7.61669 4.87032 8.38346 4.87015 8.67578 5.38931L8.73047 5.50845L8.89551 5.95376L8.97949 6.1481C9.19937 6.58817 9.57968 6.93145 10.0459 7.10415L10.4912 7.26919C11.127 7.50461 11.1666 8.36217 10.6104 8.67544L10.4912 8.73013L10.0459 8.89517C9.5799 9.06783 9.19939 9.41141 8.97949 9.85123L8.89551 10.0456L8.73047 10.4909C8.49495 11.1267 7.63737 11.1665 7.32422 10.61L7.26953 10.4909L7.10449 10.0456C6.93172 9.57931 6.58767 9.19898 6.14746 8.97916L5.9541 8.89517L5.50879 8.73013C4.83054 8.47903 4.83061 7.52037 5.50879 7.26919L5.9541 7.10415L6.14746 7.02017C6.58757 6.80032 6.93176 6.41995 7.10449 5.95376L7.26953 5.50845L7.32422 5.38931Z" fill="#e040fb"/>
+          </svg>
+        </div>
+        <div class="menu-label">Playlist</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MESSAGE -->
+  <div class="modal-overlay" id="modalMessage">
+    <div class="modal-card">
+      <button class="modal-close" id="closeMessage">&times;</button>
+      <div class="msg-header">
+        <div class="msg-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M18 4.09961C20.1539 4.09961 21.9004 5.84609 21.9004 8V16C21.9004 18.1539 20.1539 19.9004 18 19.9004H6C3.84609 19.9004 2.09961 18.1539 2.09961 16V8C2.09961 5.84609 3.84609 4.09961 6 4.09961H18ZM3.90039 16C3.90039 17.1598 4.8402 18.0996 6 18.0996H18C19.1598 18.0996 20.0996 17.1598 20.0996 16V9.49805L13.5361 13.5361C12.5955 14.1147 11.4075 14.1084 10.4727 13.5205L3.90039 9.38672V16ZM6 5.90039C5.0746 5.90039 4.29039 6.49909 4.01074 7.33008L11.4316 11.9971C11.7861 12.2199 12.2361 12.2222 12.5928 12.0029L20.0195 7.43457C19.7725 6.54993 18.9636 5.90039 18 5.90039H6Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="msg-title">Message<span>From someone who cares</span></div>
+      </div>
+      <div class="msg-body">
+        Hey, alam kong hindi ka okay ngayon, lalo na't may sakit ka. Gusto ko lang sabihin na nandito lang ako kung kailangan mo ng kausap or kahit may gusto kang ilabas. Huwag mong pilitin sarili mo maging okay agad. Magpahinga ka muna, alagaan mo sarili mo, at sana gumaling ka na soon. Kaya mo 'yan, and please remember na hindi mo kailangang harapin lahat mag-isa. <span class="heart">&#10084;</span>
+      </div>
+      <div class="msg-sig">Sent with love &amp; care</div>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAYLIST -->
+  <div class="modal-overlay" id="modalPlaylist">
+    <div class="modal-card">
+      <button class="modal-close" id="closePlaylist">&times;</button>
+      <div class="music-header">
+        <div class="music-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M8 12.0993C8.49691 12.0993 8.90016 12.5028 8.90039 12.9997V17.9997C8.90039 19.6013 7.60163 20.9001 6 20.9001C4.39837 20.9001 3.09961 19.6013 3.09961 17.9997C3.09984 16.3982 4.39852 15.0993 6 15.0993C6.38939 15.0993 6.76033 15.1778 7.09961 15.317V12.9997C7.09984 12.5028 7.50309 12.0993 8 12.0993ZM6 16.9001C5.39263 16.9001 4.90062 17.3923 4.90039 17.9997C4.90039 18.6072 5.39249 19.0993 6 19.0993C6.60751 19.0993 7.09961 18.6072 7.09961 17.9997C7.09938 17.3923 6.60737 16.9001 6 16.9001Z" fill="currentColor"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M18.627 3.35611C19.8025 3.12106 20.9001 4.02068 20.9004 5.21939V15.9997C20.9004 17.6013 19.6016 18.9001 18 18.9001C16.3984 18.9001 15.0996 17.6013 15.0996 15.9997C15.0998 14.3982 16.3985 13.0993 18 13.0993C18.3894 13.0993 18.7603 13.1778 19.0996 13.317V9.21939C19.0993 9.15657 19.0421 9.10946 18.9805 9.12173L12.6768 10.3825C12.1894 10.4799 11.7148 10.1637 11.6172 9.67642C11.52 9.18922 11.8361 8.71439 12.3232 8.61685L18.627 7.35611C18.7868 7.32415 18.9452 7.31502 19.0996 7.32291V5.21939C19.0993 5.15657 19.0421 5.10946 18.9805 5.12173L12.6768 6.38248C12.1894 6.47994 11.7148 6.16372 11.6172 5.67642C11.52 5.18922 11.8361 4.71439 12.3232 4.61685L18.627 3.35611ZM18 14.9001C17.3926 14.9001 16.9006 15.3923 16.9004 15.9997C16.9004 16.6072 17.3925 17.0993 18 17.0993C18.6075 17.0993 19.0996 16.6072 19.0996 15.9997C19.0994 15.3923 18.6074 14.9001 18 14.9001Z" fill="currentColor"/>
+            <path d="M7.32422 5.38931C7.61669 4.87032 8.38346 4.87015 8.67578 5.38931L8.73047 5.50845L8.89551 5.95376L8.97949 6.1481C9.19937 6.58817 9.57968 6.93145 10.0459 7.10415L10.4912 7.26919C11.127 7.50461 11.1666 8.36217 10.6104 8.67544L10.4912 8.73013L10.0459 8.89517C9.5799 9.06783 9.19939 9.41141 8.97949 9.85123L8.89551 10.0456L8.73047 10.4909C8.49495 11.1267 7.63737 11.1665 7.32422 10.61L7.26953 10.4909L7.10449 10.0456C6.93172 9.57931 6.58767 9.19898 6.14746 8.97916L5.9541 8.89517L5.50879 8.73013C4.83054 8.47903 4.83061 7.52037 5.50879 7.26919L5.9541 7.10415L6.14746 7.02017C6.58757 6.80032 6.93176 6.41995 7.10449 5.95376L7.26953 5.50845L7.32422 5.38931Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="music-title">Playlist<span>Now playing</span></div>
+      </div>
+
+      <div class="album-art">
+        <div class="note">&#9835;</div>
+        <div class="note">&#9833;</div>
+        <div class="note">&#9836;</div>
+        <div class="album-info">
+          <div class="song">Unethical</div>
+          <div class="artist">Dedicated to you</div>
+        </div>
+      </div>
+
+      <div class="error-msg" id="errorMsg">
+        &#9888; Hindi mahanap ang "unethical.mp4". Siguraduhin na nasa same folder siya ng HTML file.
+      </div>
+
+      <div class="visualizer" id="visualizer">
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+      </div>
+
+      <div class="progress-area">
+        <div class="progress-wrap" id="progressWrap" style="--progress: 0%;">
+          <div class="progress-fill"></div>
+        </div>
+        <div class="time-display">
+          <span id="currTime">0:00</span>
+          <span id="totalTime">0:00</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctrl-btn" id="prevBtn" title="Previous">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="ctrl-btn play-btn" id="playBtn" title="Play/Pause">
+          <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pauseIcon" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <button class="ctrl-btn" id="nextBtn" title="Next">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const screenLanding = document.getElementById('screenLanding');
+  const screenMenu = document.getElementById('screenMenu');
+  const startBtn = document.getElementById('startBtn');
+  const btnMessage = document.getElementById('btnMessage');
+  const btnPlaylist = document.getElementById('btnPlaylist');
+  const modalMessage = document.getElementById('modalMessage');
+  const modalPlaylist = document.getElementById('modalPlaylist');
+  const closeMessage = document.getElementById('closeMessage');
+  const closePlaylist = document.getElementById('closePlaylist');
+
+  // Audio
+  const audio = document.getElementById('audioPlayer');
+  const playBtn = document.getElementById('playBtn');
+  const playIcon = document.getElementById('playIcon');
+  const pauseIcon = document.getElementById('pauseIcon');
+  const visualizer = document.getElementById('visualizer');
+  const progressWrap = document.getElementById('progressWrap');
+  const currTimeEl = document.getElementById('currTime');
+  const totalTimeEl = document.getElementById('totalTime');
+  const errorMsg = document.getElementById('errorMsg');
+
+  let isPlaying = false;
+  let updateTimer = null;
+
+  function formatTime(sec) {
+    if (isNaN(sec)) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ':' + (s < 10 ? '0' + s : s);
+  }
+
+  // Load metadata
+  audio.addEventListener('loadedmetadata', () => {
+    totalTimeEl.textContent = formatTime(audio.duration);
+    errorMsg.classList.remove('show');
+  });
+
+  audio.addEventListener('error', () => {
+    errorMsg.classList.add('show');
+    totalTimeEl.textContent = '0:00';
+  });
+
+  // Play/Pause
+  playBtn.addEventListener('click', async function() {
+    if (audio.error || !audio.src) {
+      errorMsg.classList.add('show');
+      return;
+    }
+    if (audio.paused) {
+      try {
+        await audio.play();
+        isPlaying = true;
+        playIcon.style.display = 'none';
+        pauseIcon.style.display = 'block';
+        visualizer.classList.add('playing');
+        startProgressLoop();
+      } catch(err) {
+        errorMsg.classList.add('show');
+      }
+    } else {
+      audio.pause();
+      isPlaying = false;
+      playIcon.style.display = 'block';
+      pauseIcon.style.display = 'none';
+      visualizer.classList.remove('playing');
+      stopProgressLoop();
+    }
+  });
+
+  function startProgressLoop() {
+    stopProgressLoop();
+    updateTimer = setInterval(() => {
+      if (audio.duration) {
+        const pct = (audio.currentTime / audio.duration) * 100;
+        progressWrap.style.setProperty('--progress', pct + '%');
+        currTimeEl.textContent = formatTime(audio.currentTime);
+        totalTimeEl.textContent = formatTime(audio.duration);
+      }
+      if (audio.ended) {
+        isPlaying = false;
+        playIcon.style.display = 'block';
+        pauseIcon.style.display = 'none';
+        visualizer.classList.remove('playing');
+        stopProgressLoop();
+        progressWrap.style.setProperty('--progress', '0%');
+        currTimeEl.textContent = '0:00';
+      }
+    }, 250);
+  }
+  function stopProgressLoop() {
+    if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
+  }
+
+  // Seek
+  progressWrap.addEventListener('click', function(e) {
+    if (!audio.duration) return;
+    const rect = progressWrap.getBoundingClientRect();
+    const pct = (e.clientX - rect.left) / rect.width;
+    audio.currentTime = pct * audio.duration;
+    progressWrap.style.setProperty('--progress', (pct * 100) + '%');
+    currTimeEl.textContent = formatTime(audio.currentTime);
+  });
+
+  // Skip
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    if (audio.currentTime) audio.currentTime = Math.max(0, audio.currentTime - 15);
+  });
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    if (audio.duration) audio.currentTime = Math.min(audio.duration, audio.currentTime + 15);
+  });
+
+  // Floating hearts
+  const container = document.getElementById('gameContainer');
+  function spawnHeart() {
+    const heart = document.createElement('div');
+    heart.className = 'floating-heart';
+    heart.innerHTML = '&#10084;';
+    heart.style.left = (10 + Math.random() * 80) + '%';
+    heart.style.bottom = '20%';
+    heart.style.animationDuration = (5 + Math.random() * 4) + 's';
+    heart.style.fontSize = (12 + Math.random() * 12) + 'px';
+    container.appendChild(heart);
+    setTimeout(() => heart.remove(), 8000);
+  }
+  setInterval(spawnHeart, 3000);
+  setTimeout(spawnHeart, 500);
+
+  // Screen transitions
+  startBtn.addEventListener('click', function() {
+    screenLanding.classList.add('hidden');
+    screenMenu.classList.remove('hidden');
+  });
+
+  btnMessage.addEventListener('click', () => modalMessage.classList.add('active'));
+  closeMessage.addEventListener('click', () => modalMessage.classList.remove('active'));
+  modalMessage.addEventListener('click', e => { if (e.target === modalMessage) modalMessage.classList.remove('active'); });
+
+  btnPlaylist.addEventListener('click', () => modalPlaylist.classList.add('active'));
+  closePlaylist.addEventListener('click', () => modalPlaylist.classList.remove('active'));
+  modalPlaylist.addEventListener('click', e => { if (e.target === modalPlaylist) modalPlaylist.classList.remove('active'); });
+
+  // Idle visualizer
+  const bars = document.querySelectorAll('.bar');
+  setInterval(() => {
+    if (!isPlaying) bars.forEach(bar => { bar.style.height = (6 + Math.random() * 10) + 'px'; });
+  }, 800);
+})();
+</script>
+
+</body>
+</html>
